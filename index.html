@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1f4f9">
+<title>Money记录</title>
+<meta name="description" content="记录钱包余额、定期存款与负债的个人财务工具。数据保存在本机，离线可用。">
+<link rel="manifest" href="./manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money记录">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#f1f4f9;
+    --surface:#ffffff;
+    --ink:#0f172a;
+    --ink-2:#354054;
+    --muted:#7c8798;
+    --line:#e7ebf2;
+    --up:#d92d20;
+    --down:#0f9d58;
+    --gold:#b0781d;
+    --gold-soft:#efc98b;
+    --blue-soft:#a8c4ec;
+    --danger:#c62f2f;
+    --brand:#132038;
+    --radius:18px;
+    --shadow:0 1px 2px rgba(16,24,40,.04), 0 10px 28px -16px rgba(16,24,40,.28);
+  }
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    min-height:100vh;
+  }
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  [hidden]{display:none !important}
+  input,select{font:inherit;color:inherit}
+
+  /* ---------- 顶部栏 ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:30;height:60px;
+    background:rgba(241,244,249,.86);
+    backdrop-filter:saturate(180%) blur(14px);
+    -webkit-backdrop-filter:saturate(180%) blur(14px);
+  }
+  .topbar-inner{
+    height:100%;max-width:720px;margin:0 auto;padding:0 16px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:15.5px;letter-spacing:.01em}
+  .mark{
+    width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(160deg,#2a3f63,#132038);color:#fff;font-size:13px;font-weight:700;
+    box-shadow:0 4px 10px -4px rgba(19,32,56,.7);
+  }
+  .nav-top{display:none;gap:4px;background:#fff;padding:4px;border-radius:14px;box-shadow:var(--shadow)}
+  .nav-top .nav-item{
+    padding:8px 20px;border-radius:10px;font-size:14px;font-weight:560;color:var(--muted);
+    transition:background .18s ease,color .18s ease;
+  }
+  .nav-top .nav-item.is-active{background:var(--brand);color:#fff}
+
+  /* ---------- 容器与页面 ---------- */
+  .shell{max-width:720px;margin:0 auto;padding:0 16px}
+  main{padding:4px 0 150px}
+  .page{display:none;animation:fade .28s ease both}
+  .page.is-active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- 深色数据卡片 ---------- */
+  .balance-card{
+    position:relative;overflow:hidden;
+    border-radius:24px;padding:24px 22px 20px;
+    color:#fff;
+    background:radial-gradient(120% 130% at 12% -10%,#2c4468 0%,#18263f 52%,#111b2d 100%);
+    box-shadow:0 22px 44px -26px rgba(17,27,45,.75);
+  }
+  .balance-card::after{
+    content:"";position:absolute;width:220px;height:220px;right:-70px;top:-90px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.10),rgba(255,255,255,0) 70%);
+    pointer-events:none;
+  }
+  .balance-label{
+    font-size:12px;letter-spacing:.14em;color:rgba(255,255,255,.6);
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .balance-label::before,.balance-label::after{content:"";width:18px;height:1px;background:rgba(255,255,255,.22)}
+  .balance-value{
+    text-align:center;margin:8px 0 0;
+    font-size:clamp(34px,9.6vw,48px);font-weight:700;letter-spacing:-.025em;
+    font-variant-numeric:tabular-nums;
+  }
+  .balance-value .cur{font-size:.55em;font-weight:600;opacity:.75;margin-right:2px;vertical-align:.09em}
+  .balance-sub{
+    margin-top:12px;text-align:center;font-size:12px;color:rgba(255,255,255,.48);
+    display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  }
+  .balance-sub .dot{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.35)}
+  .card-divider{height:1px;margin:16px 0 14px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent)}
+  .gain-label{text-align:center;font-size:11.5px;letter-spacing:.14em;color:rgba(255,255,255,.52)}
+  .gain-value{
+    text-align:center;margin-top:6px;font-size:clamp(22px,6.4vw,28px);font-weight:650;
+    letter-spacing:-.02em;color:var(--gold-soft);font-variant-numeric:tabular-nums;
+  }
+  .gain-value.blue{color:var(--blue-soft)}
+
+  /* ---------- 区块标题 ---------- */
+  .section-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin:26px 2px 10px;font-size:12.5px;color:var(--muted);
+  }
+  .section-head .title{letter-spacing:.06em}
+  .group-head{display:flex;align-items:center;gap:8px;margin:22px 2px 10px;font-size:12.5px;color:var(--muted)}
+  .group-head .count{
+    font-size:11px;padding:1px 7px;border-radius:999px;background:#e8edf5;color:#5d6b82;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- 钱包列表 ---------- */
+  .list{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .rec{
+    display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;
+    transition:background .15s ease;cursor:pointer;
+  }
+  .rec + .rec{border-top:1px solid var(--line)}
+  .rec:hover{background:#f8fafc}
+  .rec:active{background:#f2f6fb}
+  .rec-left{min-width:0;flex:1}
+  .rec-date{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .rec-note{
+    font-size:14.5px;color:var(--ink-2);margin-top:4px;font-weight:520;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .rec-note.is-empty{color:#a8b1bf;font-weight:400}
+  .rec-right{flex:none;text-align:right}
+  .rec-amount{font-size:16.5px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .rec-diff{margin-top:5px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+  .rec-edit{flex:none;width:16px;color:#b6c0cd;display:grid;place-items:center}
+  .pos{color:var(--up)}
+  .neg{color:var(--down)}
+  .zero{color:#9aa4b4;font-weight:500}
+
+  .empty{padding:44px 24px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7}
+  .empty .ico{
+    width:44px;height:44px;margin:0 auto 14px;border-radius:14px;display:grid;place-items:center;
+    background:#eef2f8;color:#9aa8bd;
+  }
+
+  /* ---------- 卡片（存款 / 负债） ---------- */
+  .dcard{
+    background:var(--surface);border-radius:16px;box-shadow:var(--shadow);
+    padding:16px;margin-bottom:10px;
+  }
+  .dcard-top{display:flex;align-items:center;gap:7px}
+  .dcard-bank{font-size:15px;font-weight:620;letter-spacing:.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badge{font-size:10.5px;padding:2px 7px;border-radius:999px;letter-spacing:.04em;font-weight:600;flex:none}
+  .badge-active{background:#e8f2ff;color:#1d63b8}
+  .badge-done{background:#eef1f5;color:#8a94a4}
+  .badge-type{background:#f2f4f8;color:#6d7a8e;border:1px solid #e6eaf1}
+
+  .card-actions{margin-left:auto;display:flex;gap:1px;flex:none}
+  .act-btn{font-size:12.5px;padding:4px 7px;border-radius:8px;color:#3f6fb0;font-weight:550}
+  .act-btn:hover{background:#eef4fd}
+  .act-danger{color:#b4574f}
+  .act-danger:hover{background:#fbf0ef}
+
+  .dcard-amount{
+    margin-top:10px;font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+  }
+  .dcard-amount .cur{font-size:.6em;font-weight:600;opacity:.55;margin-right:1px;vertical-align:.06em}
+  .dcard-amount .cap{
+    font-size:11.5px;font-weight:500;color:#98a2b1;margin-left:6px;letter-spacing:0;vertical-align:middle;
+  }
+  .dcard-gain{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .dcard-gain b{font-size:13.5px;color:var(--gold);font-weight:650;font-variant-numeric:tabular-nums}
+
+  .pbar{height:5px;border-radius:99px;background:#eef1f6;margin-top:12px;overflow:hidden}
+  .pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7fa7dd,#5b87c8)}
+  .pbar-text{margin-top:6px;font-size:11.5px;color:#98a2b1;font-variant-numeric:tabular-nums}
+
+  .dcard-meta{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+    margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);
+  }
+  .dcard-meta dt{font-size:11px;color:#98a2b1;letter-spacing:.02em}
+  .dcard-meta dd{
+    margin:4px 0 0;font-size:13px;color:var(--ink-2);font-weight:560;
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .dcard.is-done{background:#fafbfc;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+  .dcard.is-done .dcard-bank,
+  .dcard.is-done .dcard-amount{color:#98a2b1}
+  .dcard.is-done .dcard-gain{color:#b3bbc7}
+  .dcard.is-done .dcard-gain b{color:#a9b2c0}
+  .dcard.is-done .dcard-meta dt{color:#b9c0cb}
+  .dcard.is-done .dcard-meta dd{color:#98a2b1}
+  .dcard.is-done .dcard-meta{border-top-color:#eef1f5}
+  .dcard.is-done .pbar i{background:#cfd8e4}
+  .dcard.is-done .pbar-text{color:#b3bbc7}
+  .dcard.is-done .act-btn{color:#94a2b5}
+  .dcard.is-done .act-danger{color:#c0a6a2}
+
+  /* ---------- 浮动按钮 ---------- */
+  .fab{
+    position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:40;
+    width:56px;height:56px;border-radius:50%;
+    background:var(--brand);color:#fff;
+    display:grid;place-items:center;
+    box-shadow:0 14px 28px -10px rgba(19,32,56,.55),0 2px 6px rgba(19,32,56,.2);
+    transition:transform .16s ease,opacity .2s ease;
+  }
+  .fab:active{transform:scale(.94)}
+
+  /* ---------- 底部标签栏 ---------- */
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:35;
+    display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.94);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border-top:1px solid rgba(19,32,56,.07);
+  }
+  .tab{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:6px 0;border-radius:12px;color:#93a0b3;font-size:11.5px;font-weight:550;
+    transition:color .18s ease;
+  }
+  .tab svg{width:22px;height:22px;stroke-width:1.7}
+  .tab.is-active{color:var(--brand)}
+
+  /* ---------- 页脚重置 ---------- */
+  .reset-line{margin:26px 0 0;text-align:center}
+  .reset-line button{font-size:12px;color:#a3acba;padding:6px 12px;border-radius:8px}
+  .reset-line button:hover{color:#7c8798;background:rgba(19,32,56,.05)}
+
+  /* ---------- 弹窗 ---------- */
+  .modal{position:fixed;inset:0;z-index:60;display:none}
+  .modal.is-open{display:flex;align-items:flex-end;justify-content:center}
+  .modal-mask{position:absolute;inset:0;background:rgba(15,23,42,.44);animation:maskIn .22s ease both}
+  @keyframes maskIn{from{opacity:0}to{opacity:1}}
+  .modal-card{
+    position:relative;width:100%;max-width:460px;max-height:92vh;overflow-y:auto;
+    background:#fff;border-radius:22px 22px 0 0;
+    padding:8px 20px calc(20px + env(safe-area-inset-bottom));
+    animation:sheetIn .28s cubic-bezier(.22,.85,.3,1) both;
+  }
+  .modal-card.is-wide{max-width:540px}
+  @keyframes sheetIn{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px}
+  .modal-head h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
+  .icon-btn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#8b97a9}
+  .icon-btn:hover{background:#f2f5fa}
+
+  .field{margin-top:15px}
+  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:7px;letter-spacing:.02em}
+  .field label em{font-style:normal;color:var(--up);margin-left:2px}
+  .optional{color:#aab3c0;margin-left:4px;font-size:11.5px}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .field-row > *{min-width:0}
+  .field-row .field{margin-top:15px}
+
+  .readonly-value{
+    height:48px;display:flex;align-items:center;padding:0 13px;
+    border:1px dashed var(--line);background:#f8fafc;border-radius:13px;
+    font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums;
+  }
+  .input-wrap{
+    display:flex;align-items:center;gap:6px;height:50px;padding:0 13px;
+    border:1px solid var(--line);background:#f8fafc;border-radius:13px;
+    transition:border-color .16s,background .16s,box-shadow .16s;
+  }
+  .input-wrap:focus-within{border-color:#9db4d8;background:#fff;box-shadow:0 0 0 4px rgba(37,86,160,.08)}
+  .input-wrap .prefix{color:#8b97a9;font-size:15px;font-weight:600;flex:none}
+  .input-wrap .suffix{color:#8b97a9;font-size:13px;font-weight:600;flex:none}
+  .input-wrap input{border:0;background:none;outline:none;flex:1;min-width:0;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .input-wrap input::placeholder{font-weight:500;color:#bcc5d2;font-size:14px;letter-spacing:0}
+  .plain-input,.date-input,.select-input{
+    width:100%;height:48px;padding:0 13px;border:1px solid var(--line);background:#f8fafc;
+    border-radius:13px;outline:none;font-size:14.5px;transition:border-color .16s,background .16s,box-shadow .16s;
+  }
+  .plain-input:focus,.date-input:focus,.select-input:focus{
+    border-color:#9db4d8;background:#fff;box-shadow:0 0 0 4px rgba(37,86,160,.08);
+  }
+  .date-input{font-variant-numeric:tabular-nums;padding-right:8px}
+  .select-input{
+    appearance:none;-webkit-appearance:none;
+    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b97a9' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 13px center;padding-right:32px;
+  }
+
+  .combo{position:relative}
+  .field-row .combo .input-wrap{padding:0 9px;gap:3px}
+  .field-row .combo .input-wrap input{font-size:15.5px}
+  .field-row .combo .combo-toggle{width:22px}
+  .combo-toggle{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:#98a3b3;flex:none}
+  .combo-toggle:hover{background:#eef2f8}
+  .combo-list{
+    position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;
+    background:#fff;border:1px solid var(--line);border-radius:13px;padding:5px;
+    box-shadow:0 16px 32px -14px rgba(16,24,40,.35);
+    max-height:220px;overflow-y:auto;display:none;
+  }
+  .combo-list.open{display:block;animation:pop .16s ease both}
+  @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .combo-list button{display:block;width:100%;text-align:left;padding:9px 11px;border-radius:9px;font-size:13.5px;color:var(--ink-2)}
+  .combo-list button:hover{background:#f3f6fb}
+
+  .diff-row{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 13px;border-radius:13px;background:#f8fafc;border:1px solid var(--line);
+  }
+  .diff-row .lbl{font-size:12.5px;color:var(--muted)}
+  .diff-value{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+  .auto-panel{
+    margin-top:15px;display:grid;grid-template-columns:1fr 1fr;gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:13px;overflow:hidden;
+  }
+  .auto-cell{background:#fbfcfe;padding:11px 13px}
+  .auto-cell .k{font-size:11.5px;color:#98a2b1}
+  .auto-cell .v{
+    margin-top:5px;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em;
+    color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .auto-cell .v.gold{color:var(--gold)}
+
+  .hint{margin:7px 2px 0;font-size:11.5px;color:#9aa4b4;line-height:1.6}
+  .hint.err{color:var(--up);margin-top:6px}
+  .hint.err:empty{display:none}
+
+  .primary-btn{
+    width:100%;height:52px;margin-top:22px;border-radius:14px;
+    background:var(--brand);color:#fff;font-size:15.5px;font-weight:600;letter-spacing:.02em;
+    box-shadow:0 12px 22px -14px rgba(19,32,56,.8);
+    transition:transform .14s ease,opacity .14s ease;
+  }
+  .primary-btn:active{transform:scale(.99)}
+  .danger-link{
+    display:block;margin:14px auto 0;padding:8px 14px;border-radius:10px;
+    font-size:13px;color:var(--danger);
+  }
+  .danger-link:hover{background:#fdf2f2}
+
+  /* 二次确认 */
+  #confirmModal.is-open{align-items:center}
+  .confirm-card{max-width:352px;border-radius:20px;margin:20px;padding:24px 22px}
+  .confirm-card h2{margin:0;font-size:16.5px;font-weight:650}
+  .confirm-card p{margin:10px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted)}
+  .confirm-actions{display:flex;gap:10px;margin-top:22px}
+  .confirm-actions button{flex:1;height:46px;border-radius:13px;font-size:14.5px;font-weight:600}
+  .btn-ghost{background:#f2f5fa;color:#41506a}
+  .btn-ghost:hover{background:#e9eef6}
+  .btn-danger{background:var(--danger);color:#fff;box-shadow:0 10px 20px -14px rgba(198,47,47,.9)}
+  .btn-danger:hover{background:#b32929}
+
+  /* ---------- iOS 安装引导 ---------- */
+  .ios-tip{
+    display:flex;align-items:flex-start;gap:9px;margin:8px 0 2px;padding:11px 12px;
+    border-radius:14px;background:#e9f0fc;border:1px solid #d6e3f7;
+  }
+  .ios-tip .ic{flex:none;color:#3568a8;margin-top:1px}
+  .ios-tip p{margin:0;flex:1;font-size:12.5px;line-height:1.55;color:#2f4e7d}
+  .ios-tip p b{font-weight:620}
+  .ios-tip .x{
+    flex:none;align-self:center;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+    color:#6d88ac;font-size:16px;line-height:1;
+  }
+  .ios-tip .x:hover{background:#dbe6f8}
+
+  /* ---------- 数据与备份 ---------- */
+  .data-block{margin-top:26px;background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .data-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .data-head .t{font-size:13.5px;font-weight:620;color:var(--ink-2)}
+  .data-state{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .data-state.warn{color:var(--danger)}
+  .data-actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+  .data-btn{
+    flex:1;min-width:104px;height:42px;border-radius:12px;
+    background:#f4f7fb;border:1px solid var(--line);font-size:13.5px;font-weight:560;color:#3a4a63;
+    transition:background .15s ease;
+  }
+  .data-btn:hover{background:#eaf0f8}
+  .data-btn:active{background:#e2ebf6}
+  .data-note{margin:11px 2px 0;font-size:11.5px;line-height:1.65;color:#8792a3}
+
+  /* ---------- 轻提示 ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));z-index:70;
+    transform:translate(-50%,12px);max-width:82vw;
+    padding:10px 16px;border-radius:12px;background:#111b2d;color:#fff;
+    font-size:13px;line-height:1.4;text-align:center;
+    opacity:0;pointer-events:none;
+    transition:opacity .2s ease,transform .2s ease;
+    box-shadow:0 14px 30px -14px rgba(17,27,45,.6);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- 桌面端 ---------- */
+  @media (min-width:780px){
+    .topbar{height:70px}
+    .topbar-inner{padding:0 28px}
+    .nav-top{display:flex}
+    .shell{padding:0 28px}
+    .balance-card{border-radius:26px;padding:30px 30px 24px}
+    .tabbar{display:none}
+    main{padding-bottom:120px}
+    .fab{right:calc(50vw - 360px + 28px);bottom:34px;width:58px;height:58px}
+    .rec{padding:16px 18px 16px 20px}
+    .dcard{padding:18px 20px}
+    .toast{bottom:36px}
+    .data-actions{gap:10px}
+    .data-btn{flex:0 1 auto;min-width:136px;padding:0 20px}
+    .modal.is-open{align-items:center}
+    .modal-card{
+      border-radius:22px;padding:8px 24px 24px;margin:24px;
+      animation:centerIn .26s cubic-bezier(.22,.85,.3,1) both;
+    }
+    @keyframes centerIn{from{transform:translateY(10px) scale(.985);opacity:0}to{transform:none;opacity:1}}
+  }
+  @media (max-width:360px){
+    .balance-value{font-size:30px}
+    .rec-amount{font-size:15px}
+    .dcard-amount{font-size:21px}
+    .dcard-meta dd{font-size:12px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="mark">¥</span>Money记录</div>
+    <nav class="nav-top" aria-label="主导航">
+      <button class="nav-item is-active" data-page="wallet">钱包</button>
+      <button class="nav-item" data-page="deposit">存款</button>
+      <button class="nav-item" data-page="debt">负债</button>
+    </nav>
+  </div>
+</header>
+
+<div class="shell">
+  <main>
+
+    <div class="ios-tip" id="iosTip" hidden>
+      <span class="ic">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/>
+        </svg>
+      </span>
+      <p>点底部<b>分享</b>图标，选「<b>添加到主屏幕</b>」，即可装到桌面、离线使用。</p>
+      <button class="x" id="iosTipClose" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- ============ 钱包 ============ -->
+    <section class="page is-active" id="page-wallet">
+      <div class="balance-card">
+        <div class="balance-label">当前钱包余额</div>
+        <div class="balance-value" id="walletBalance"><span class="cur">¥</span>0.00</div>
+        <div class="balance-sub" id="walletSub"></div>
+      </div>
+
+      <div class="section-head"><span class="title">日常记录</span></div>
+
+      <div class="list" id="walletList"></div>
+      <div class="list empty" id="walletEmpty" hidden>
+        <div class="ico">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18M8 15h4"/>
+          </svg>
+        </div>
+        还没有任何记录<br>点击右下角的 + 添加第一条
+      </div>
+
+      <div class="reset-line"><button class="reset-btn">清空所有数据</button></div>
+    </section>
+
+    <!-- ============ 存款 ============ -->
+    <section class="page" id="page-deposit">
+      <div class="balance-card">
+        <div class="balance-label">当前总存款</div>
+        <div class="balance-value" id="depositTotal"><span class="cur">¥</span>0.00</div>
+        <div class="card-divider"></div>
+        <div class="gain-label">预计收益</div>
+        <div class="gain-value" id="depositGain">+¥0.00</div>
+        <div class="balance-sub" id="depositSub"></div>
+      </div>
+
+      <div class="deposit-group" id="groupActive">
+        <div class="group-head"><span>进行中</span><span class="count" id="activeCount">0</span></div>
+        <div id="activeList"></div>
+      </div>
+
+      <div class="deposit-group" id="groupDone">
+        <div class="group-head"><span>已完成</span><span class="count" id="doneCount">0</span></div>
+        <div id="doneList"></div>
+      </div>
+
+      <div class="list empty" id="depositEmpty" hidden>
+        <div class="ico">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 10.5 12 5l8 5.5"/><path d="M6 10.5V19h12v-8.5"/><path d="M9.5 13v3M14.5 13v3"/>
+          </svg>
+        </div>
+        还没有存款记录<br>点击右下角的 + 添加第一笔
+      </div>
+
+      <div class="reset-line"><button class="reset-btn">清空所有数据</button></div>
+    </section>
+
+    <!-- ============ 负债 ============ -->
+    <section class="page" id="page-debt">
+      <div class="balance-card">
+        <div class="balance-label">当前总负债</div>
+        <div class="balance-value" id="debtTotal"><span class="cur">¥</span>0.00</div>
+        <div class="card-divider"></div>
+        <div class="gain-label">本月应还</div>
+        <div class="gain-value blue" id="debtMonthlyDue">¥0.00</div>
+        <div class="balance-sub" id="debtSub"></div>
+      </div>
+
+      <div class="deposit-group" id="debtActiveGroup">
+        <div class="group-head"><span>待还清</span><span class="count" id="debtActiveCount">0</span></div>
+        <div id="debtActiveList"></div>
+      </div>
+
+      <div class="deposit-group" id="debtDoneGroup">
+        <div class="group-head"><span>已还清</span><span class="count" id="debtDoneCount">0</span></div>
+        <div id="debtDoneList"></div>
+      </div>
+
+      <div class="list empty" id="debtEmpty" hidden>
+        <div class="ico">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7V5.5A1.5 1.5 0 0 1 5.5 4H17"/>
+          </svg>
+        </div>
+        还没有负债记录<br>点击右下角的 + 添加一笔
+      </div>
+
+      <div class="reset-line"><button class="reset-btn">清空所有数据</button></div>
+    </section>
+
+    <div class="data-block">
+      <div class="data-head">
+        <span class="t">数据与备份</span>
+        <span class="data-state" id="backupState">尚未备份</span>
+      </div>
+      <div class="data-actions">
+        <button class="data-btn" id="exportBtn">导出备份</button>
+        <button class="data-btn" id="importBtn">从文件导入</button>
+        <button class="data-btn" id="installBtn" hidden>安装到桌面</button>
+      </div>
+      <p class="data-note" id="dataNote">所有数据只保存在这台设备的浏览器里。换手机、清除浏览数据或删除桌面图标都会导致记录丢失，建议每隔一段时间导出一份备份存到「文件」App。</p>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+
+  </main>
+</div>
+
+<button class="fab" id="fab" aria-label="添加记录">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+    <path d="M12 5v14M5 12h14"/>
+  </svg>
+</button>
+
+<nav class="tabbar" aria-label="主导航">
+  <button class="tab is-active" data-page="wallet">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 8.5A2.5 2.5 0 0 1 5.5 6H18a2 2 0 0 1 2 2v1"/><path d="M3 8.5V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/><path d="M20 9h-4a2 2 0 0 0 0 4h4z"/>
+    </svg>
+    钱包
+  </button>
+  <button class="tab" data-page="deposit">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 10.5 12 5l8 5.5"/><path d="M6 10.5V19h12v-8.5"/><path d="M9.5 13v3M14.5 13v3"/>
+    </svg>
+    存款
+  </button>
+  <button class="tab" data-page="debt">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7V5.5A1.5 1.5 0 0 1 5.5 4H17"/><path d="M12 11v5M9.5 13.5h5"/>
+    </svg>
+    负债
+  </button>
+</nav>
+
+<!-- ============ 钱包记录弹窗 ============ -->
+<div class="modal" id="walletModal" aria-hidden="true">
+  <div class="modal-mask" data-close="wallet"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle">
+    <div class="modal-head">
+      <h2 id="walletModalTitle">新增记录</h2>
+      <button class="icon-btn" data-close="wallet" aria-label="关闭">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="field">
+      <label>记录日期</label>
+      <div class="readonly-value" id="walletDate">—</div>
+      <p class="hint" id="walletDateHint">按系统当天日期自动记录</p>
+    </div>
+
+    <div class="field">
+      <label for="walletAmount">当前账户余额 <em>*</em></label>
+      <div class="input-wrap">
+        <span class="prefix">¥</span>
+        <input id="walletAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="请输入当前余额">
+      </div>
+      <p class="hint err" id="walletAmountErr"></p>
+    </div>
+
+    <div class="field">
+      <label>差额</label>
+      <div class="diff-row">
+        <span class="lbl">与上一条记录比较</span>
+        <span class="diff-value zero" id="walletDiff">—</span>
+      </div>
+      <p class="hint" id="walletDiffHint">自动计算：本次余额 − 上一条记录金额</p>
+    </div>
+
+    <div class="field">
+      <label for="walletNote">备注 <span class="optional">选填</span></label>
+      <input class="plain-input" id="walletNote" type="text" maxlength="60" autocomplete="off" placeholder="例如：工资入账、房租支出">
+    </div>
+
+    <button class="primary-btn" id="walletSubmit">完成</button>
+    <button class="danger-link" id="walletDelete" hidden>删除这条记录</button>
+  </div>
+</div>
+
+<!-- ============ 存款弹窗 ============ -->
+<div class="modal" id="depositModal" aria-hidden="true">
+  <div class="modal-mask" data-close="deposit"></div>
+  <div class="modal-card is-wide" role="dialog" aria-modal="true" aria-labelledby="depositModalTitle">
+    <div class="modal-head">
+      <h2 id="depositModalTitle">新增存款</h2>
+      <button class="icon-btn" data-close="deposit" aria-label="关闭">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="field combo" id="bankCombo">
+      <label for="bankInput">银行名称 <em>*</em></label>
+      <div class="input-wrap">
+        <input id="bankInput" type="text" autocomplete="off" placeholder="输入或选择银行">
+        <button type="button" class="combo-toggle" aria-label="展开银行列表">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="combo-list" role="listbox">
+        <button type="button" data-value="网商银行">网商银行</button>
+        <button type="button" data-value="新网银行">新网银行</button>
+        <button type="button" data-value="苏商银行">苏商银行</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="depAmount">存款金额 <em>*</em></label>
+      <div class="input-wrap">
+        <span class="prefix">¥</span>
+        <input id="depAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="请输入存款金额">
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field combo" id="rateCombo">
+        <label for="rateInput">年利率 <em>*</em></label>
+        <div class="input-wrap">
+          <input id="rateInput" type="text" inputmode="decimal" autocomplete="off" placeholder="1.55">
+          <span class="suffix">%</span>
+          <button type="button" class="combo-toggle" aria-label="展开利率列表">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="combo-list" role="listbox">
+          <button type="button" data-value="1.4">1.4%</button>
+          <button type="button" data-value="1.5">1.5%</button>
+          <button type="button" data-value="1.55">1.55%</button>
+          <button type="button" data-value="1.6">1.6%</button>
+          <button type="button" data-value="1.7">1.7%</button>
+          <button type="button" data-value="1.8">1.8%</button>
+          <button type="button" data-value="1.9">1.9%</button>
+          <button type="button" data-value="1.95">1.95%</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="depYears">存款周期</label>
+        <select class="select-input" id="depYears">
+          <option value="1">1年</option>
+          <option value="2">2年</option>
+          <option value="3">3年</option>
+          <option value="5">5年</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="depStart">开始时间 <em>*</em></label>
+        <input class="date-input" id="depStart" type="date">
+      </div>
+      <div class="field">
+        <label>到期时间</label>
+        <div class="readonly-value" id="depMaturity">—</div>
+      </div>
+    </div>
+
+    <div class="auto-panel">
+      <div class="auto-cell">
+        <div class="k">预计收益</div>
+        <div class="v gold" id="depInterest">¥0.00</div>
+      </div>
+      <div class="auto-cell">
+        <div class="k">到期金额</div>
+        <div class="v" id="depTotal">¥0.00</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="depNote">备注 <span class="optional">选填</span></label>
+      <input class="plain-input" id="depNote" type="text" maxlength="60" autocomplete="off" placeholder="例如：年终奖存定期">
+    </div>
+
+    <p class="hint err" id="depErr"></p>
+    <button class="primary-btn" id="depSubmit">完成</button>
+    <button class="danger-link" id="depDelete" hidden>删除这笔存款</button>
+  </div>
+</div>
+
+<!-- ============ 负债弹窗 ============ -->
+<div class="modal" id="debtModal" aria-hidden="true">
+  <div class="modal-mask" data-close="debt"></div>
+  <div class="modal-card is-wide" role="dialog" aria-modal="true" aria-labelledby="debtModalTitle">
+    <div class="modal-head">
+      <h2 id="debtModalTitle">新增负债</h2>
+      <button class="icon-btn" data-close="debt" aria-label="关闭">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="field">
+      <label for="debtName">负债名称 <em>*</em></label>
+      <input class="plain-input" id="debtName" type="text" maxlength="30" autocomplete="off" placeholder="例如：招行信用卡、建行房贷">
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="debtType">类型</label>
+        <select class="select-input" id="debtType">
+          <option value="信用卡">信用卡</option>
+          <option value="消费贷">消费贷</option>
+          <option value="房贷">房贷</option>
+          <option value="车贷">车贷</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="debtDueDay">每月还款日</label>
+        <select class="select-input" id="debtDueDay"></select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="debtPrincipal">借款金额 <em>*</em></label>
+        <div class="input-wrap">
+          <span class="prefix">¥</span>
+          <input id="debtPrincipal" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+        </div>
+      </div>
+      <div class="field">
+        <label for="debtPaid">已还金额</label>
+        <div class="input-wrap">
+          <span class="prefix">¥</span>
+          <input id="debtPaid" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="debtRate">年利率</label>
+        <div class="input-wrap">
+          <input id="debtRate" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+          <span class="suffix">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="debtMonths">分期期数（月）</label>
+        <div class="input-wrap">
+          <input id="debtMonths" type="text" inputmode="numeric" autocomplete="off" placeholder="12">
+          <span class="suffix">期</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="debtMonthly">每期还款</label>
+      <div class="input-wrap">
+        <span class="prefix">¥</span>
+        <input id="debtMonthly" type="text" inputmode="decimal" autocomplete="off" placeholder="自动计算，可手动修改">
+      </div>
+      <p class="hint" id="debtMonthlyHint">填写金额、利率与期数后自动按等额本息估算</p>
+    </div>
+
+    <div class="auto-panel">
+      <div class="auto-cell">
+        <div class="k">剩余待还</div>
+        <div class="v" id="debtRemain">¥0.00</div>
+      </div>
+      <div class="auto-cell">
+        <div class="k">剩余期数（约）</div>
+        <div class="v" id="debtLeftMonths">—</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="debtNote">备注 <span class="optional">选填</span></label>
+      <input class="plain-input" id="debtNote" type="text" maxlength="60" autocomplete="off" placeholder="例如：每月工资到账后自动还款">
+    </div>
+
+    <p class="hint err" id="debtErr"></p>
+    <button class="primary-btn" id="debtSubmit">完成</button>
+    <button class="danger-link" id="debtDelete" hidden>删除这笔负债</button>
+  </div>
+</div>
+
+<!-- ============ 二次确认 ============ -->
+<div class="modal" id="confirmModal" aria-hidden="true">
+  <div class="modal-mask" data-close="confirm"></div>
+  <div class="modal-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">确认删除</h2>
+    <p id="confirmMsg">删除后不可恢复，确定继续吗？</p>
+    <div class="confirm-actions">
+      <button class="btn-ghost" data-close="confirm">取消</button>
+      <button class="btn-danger" id="confirmOk">删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* v3：初始数据为空，安装后即为干净账本（v1/v2 的历史数据不再读取，但仍保留在浏览器中） */
+  var KEYS = {
+    wallet: 'finance.wallet.v3',
+    deposit: 'finance.deposit.v3',
+    debt: 'finance.debt.v3'
+  };
+
+  var state = {
+    page: 'wallet',
+    wallet: [],
+    deposits: [],
+    debts: [],
+    editWallet: null,
+    editDeposit: null,
+    editDebt: null,
+    onConfirm: null,
+    pendingImport: null
+  };
+
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+  /* ---------- 工具 ---------- */
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function fmtDate(iso) {
+    var p = String(iso).split('-');
+    if (p.length !== 3) return iso;
+    return p[0] + '-' + Number(p[1]) + '-' + Number(p[2]);
+  }
+  function grouping(n) {
+    return Math.abs(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function money(n) { return (n < 0 ? '-' : '') + '¥' + grouping(n); }
+  function signedMoney(n) {
+    if (n > 0) return '+¥' + grouping(n);
+    if (n < 0) return '-¥' + grouping(n);
+    return '¥0.00';
+  }
+  function round2(n) { return Math.round(n * 100) / 100; }
+  function num(v) { var r = String(v).replace(/[,\s%]/g, ''); return r === '' ? null : Number(r); }
+  function addYears(iso, years) {
+    var p = String(iso).split('-');
+    if (p.length !== 3) return iso;
+    var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    var dt = new Date(y + years, m - 1, d);
+    if (dt.getMonth() !== m - 1) { dt.setDate(0); }
+    return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+  }
+  function readJSON(key) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return null;
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : null;
+    } catch (e) { return null; }
+  }
+  function writeJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  /* ---------- 初始数据：空账本 ---------- */
+  function seedWallet() {
+    writeJSON(KEYS.wallet, []);
+    return [];
+  }
+  function seedDeposits() {
+    writeJSON(KEYS.deposit, []);
+    return [];
+  }
+  function seedDebts() {
+    writeJSON(KEYS.debt, []);
+    return [];
+  }
+
+  function loadWallet() {
+    var arr = readJSON(KEYS.wallet);
+    if (arr === null) return seedWallet();
+    return arr.filter(function (r) { return r && typeof r.amount === 'number' && typeof r.date === 'string'; });
+  }
+  function loadDeposits() {
+    var arr = readJSON(KEYS.deposit);
+    if (arr === null) return seedDeposits();
+    return arr.filter(function (d) { return d && typeof d.amount === 'number' && typeof d.startDate === 'string'; });
+  }
+  function loadDebts() {
+    var arr = readJSON(KEYS.debt);
+    if (arr === null) return seedDebts();
+    return arr.filter(function (d) { return d && typeof d.principal === 'number'; });
+  }
+  function saveWallet() { writeJSON(KEYS.wallet, state.wallet); }
+  function saveDeposits() { writeJSON(KEYS.deposit, state.deposits); }
+  function saveDebts() { writeJSON(KEYS.debt, state.debts); }
+
+  /* ---------- 计算 ---------- */
+  function calcDeposit(d) {
+    var interest = round2(d.amount * (d.rate / 100) * d.years);
+    var maturityDate = addYears(d.startDate, d.years);
+    return {
+      interest: interest,
+      total: round2(d.amount + interest),
+      maturityDate: maturityDate,
+      status: maturityDate >= todayISO() ? 'active' : 'done'
+    };
+  }
+
+  function calcDebt(d) {
+    var paid = Math.max(0, d.paid || 0);
+    var remain = Math.max(0, round2(d.principal - paid));
+    return {
+      paid: paid,
+      remain: remain,
+      percent: d.principal > 0 ? Math.min(100, Math.round(paid / d.principal * 100)) : 0,
+      status: remain <= 0.005 ? 'done' : 'active',
+      leftMonths: (d.monthly > 0 && remain > 0) ? Math.ceil(remain / d.monthly) : 0
+    };
+  }
+
+  /* ================= 钱包 ================= */
+  function walletAsc() {
+    return state.wallet.slice().sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return a.createdAt - b.createdAt;
+    });
+  }
+
+  function renderWallet() {
+    var asc = walletAsc();
+    var latest = asc.length ? asc[asc.length - 1] : null;
+    var el = $('#walletBalance');
+
+    if (latest) {
+      el.innerHTML = '<span class="cur">' + (latest.amount < 0 ? '-¥' : '¥') + '</span>' + grouping(latest.amount);
+      $('#walletSub').innerHTML = '共 ' + asc.length + ' 条记录<span class="dot"></span>更新于 ' + fmtDate(latest.date);
+    } else {
+      el.innerHTML = '<span class="cur">¥</span>0.00';
+      $('#walletSub').textContent = '还没有记录，点击右下角 + 开始记账';
+    }
+
+    var diffMap = {};
+    asc.forEach(function (r, i) { diffMap[r.id] = i === 0 ? null : r.amount - asc[i - 1].amount; });
+
+    var list = $('#walletList');
+    list.innerHTML = '';
+
+    asc.slice().reverse().forEach(function (r) {
+      var row = document.createElement('div');
+      row.className = 'rec';
+      row.dataset.id = r.id;
+      row.tabIndex = 0;
+      row.setAttribute('role', 'button');
+
+      var left = document.createElement('div');
+      left.className = 'rec-left';
+      var dateEl = document.createElement('div');
+      dateEl.className = 'rec-date';
+      dateEl.textContent = fmtDate(r.date);
+      var noteEl = document.createElement('div');
+      noteEl.className = 'rec-note' + (r.note ? '' : ' is-empty');
+      noteEl.textContent = r.note || '无备注';
+      left.appendChild(dateEl);
+      left.appendChild(noteEl);
+
+      var right = document.createElement('div');
+      right.className = 'rec-right';
+      var amtEl = document.createElement('div');
+      amtEl.className = 'rec-amount';
+      amtEl.textContent = money(r.amount);
+
+      var diffEl = document.createElement('div');
+      var d = diffMap[r.id];
+      if (d === null || d === undefined) {
+        diffEl.className = 'rec-diff zero';
+        diffEl.textContent = '首笔记录';
+      } else {
+        diffEl.className = 'rec-diff ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : 'zero');
+        diffEl.textContent = d === 0 ? '¥0.00' : signedMoney(d);
+      }
+      right.appendChild(amtEl);
+      right.appendChild(diffEl);
+
+      var icon = document.createElement('span');
+      icon.className = 'rec-edit';
+      icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+
+      row.appendChild(left);
+      row.appendChild(right);
+      row.appendChild(icon);
+      list.appendChild(row);
+    });
+
+    var has = asc.length > 0;
+    list.hidden = !has;
+    $('#walletEmpty').hidden = has;
+  }
+
+  /* ================= 存款 ================= */
+  function renderDeposits() {
+    var total = 0, gain = 0;
+    var active = [], done = [];
+
+    state.deposits.forEach(function (d) {
+      var c = calcDeposit(d);
+      if (c.status === 'active') { total += d.amount; gain += c.interest; active.push({ d: d, c: c }); }
+      else { done.push({ d: d, c: c }); }
+    });
+
+    active.sort(function (a, b) { return a.c.maturityDate < b.c.maturityDate ? -1 : 1; });
+    done.sort(function (a, b) { return a.c.maturityDate > b.c.maturityDate ? -1 : 1; });
+
+    $('#depositTotal').innerHTML = '<span class="cur">¥</span>' + grouping(total);
+    $('#depositGain').textContent = signedMoney(gain);
+
+    var sub = ['进行中 ' + active.length + ' 笔'];
+    if (done.length) sub.push('已完成 ' + done.length + ' 笔（不计入）');
+    $('#depositSub').innerHTML = state.deposits.length
+      ? sub.join('<span class="dot"></span>')
+      : '还没有存款，点击右下角 + 添加第一笔';
+
+    $('#activeCount').textContent = active.length;
+    $('#doneCount').textContent = done.length;
+
+    var a = $('#activeList'), b = $('#doneList');
+    a.innerHTML = ''; b.innerHTML = '';
+    active.forEach(function (it) { a.appendChild(depositCard(it.d, it.c)); });
+    done.forEach(function (it) { b.appendChild(depositCard(it.d, it.c)); });
+
+    $('#groupActive').hidden = active.length === 0;
+    $('#groupDone').hidden = done.length === 0;
+    $('#depositEmpty').hidden = state.deposits.length > 0;
+  }
+
+  function depositCard(d, c) {
+    var card = document.createElement('article');
+    card.className = 'dcard' + (c.status === 'done' ? ' is-done' : '');
+    card.dataset.id = d.id;
+
+    var top = document.createElement('div');
+    top.className = 'dcard-top';
+
+    var bank = document.createElement('div');
+    bank.className = 'dcard-bank';
+    bank.textContent = d.bank || '未命名银行';
+    top.appendChild(bank);
+
+    var badge = document.createElement('span');
+    badge.className = 'badge ' + (c.status === 'active' ? 'badge-active' : 'badge-done');
+    badge.textContent = c.status === 'active' ? '进行中' : '已完成';
+    top.appendChild(badge);
+
+    top.appendChild(cardActions(
+      function () { openDeposit(d.id); },
+      function () {
+        askDelete('deposit', d.id, '删除这笔存款？',
+          (d.bank || '该存款') + '（' + money(d.amount) + '）删除后不可恢复，总存款与预计收益会同步更新。');
+      }
+    ));
+
+    var amt = document.createElement('div');
+    amt.className = 'dcard-amount';
+    amt.innerHTML = '<span class="cur">¥</span>' + grouping(d.amount);
+
+    var gainLine = document.createElement('div');
+    gainLine.className = 'dcard-gain';
+    gainLine.innerHTML = '预计收益 <b>+' + money(c.interest) + '</b>';
+
+    var meta = document.createElement('dl');
+    meta.className = 'dcard-meta';
+    [['年利率', d.rate + '%'], ['存款周期', d.years + '年'], ['到期时间', fmtDate(c.maturityDate)]]
+      .forEach(function (p) {
+        var cell = document.createElement('div');
+        var dt = document.createElement('dt'); dt.textContent = p[0];
+        var dd = document.createElement('dd'); dd.textContent = p[1];
+        cell.appendChild(dt); cell.appendChild(dd); meta.appendChild(cell);
+      });
+
+    card.appendChild(top);
+    card.appendChild(amt);
+    card.appendChild(gainLine);
+    card.appendChild(meta);
+    if (d.note) {
+      var note = document.createElement('div');
+      note.className = 'dcard-gain';
+      note.style.marginTop = '8px';
+      note.textContent = d.note;
+      card.appendChild(note);
+    }
+    return card;
+  }
+
+  /* ================= 负债 ================= */
+  function renderDebts() {
+    var total = 0, monthlySum = 0;
+    var active = [], done = [];
+
+    state.debts.forEach(function (d) {
+      var c = calcDebt(d);
+      total += c.remain;
+      if (c.status === 'active') { monthlySum += (d.monthly || 0); active.push({ d: d, c: c }); }
+      else { done.push({ d: d, c: c }); }
+    });
+
+    active.sort(function (a, b) { return b.c.remain - a.c.remain; });
+    done.sort(function (a, b) { return (a.d.createdAt || 0) - (b.d.createdAt || 0); });
+
+    $('#debtTotal').innerHTML = '<span class="cur">¥</span>' + grouping(total);
+    $('#debtMonthlyDue').textContent = '¥' + grouping(monthlySum);
+    $('#debtSub').innerHTML = state.debts.length
+      ? ['待还清 ' + active.length + ' 笔', '已还清 ' + done.length + ' 笔'].join('<span class="dot"></span>')
+      : '还没有负债，点击右下角 + 添加一笔';
+
+    $('#debtActiveCount').textContent = active.length;
+    $('#debtDoneCount').textContent = done.length;
+
+    var a = $('#debtActiveList'), b = $('#debtDoneList');
+    a.innerHTML = ''; b.innerHTML = '';
+    active.forEach(function (it) { a.appendChild(debtCard(it.d, it.c)); });
+    done.forEach(function (it) { b.appendChild(debtCard(it.d, it.c)); });
+
+    $('#debtActiveGroup').hidden = active.length === 0;
+    $('#debtDoneGroup').hidden = done.length === 0;
+    $('#debtEmpty').hidden = state.debts.length > 0;
+  }
+
+  function debtCard(d, c) {
+    var card = document.createElement('article');
+    card.className = 'dcard' + (c.status === 'done' ? ' is-done' : '');
+    card.dataset.id = d.id;
+
+    var top = document.createElement('div');
+    top.className = 'dcard-top';
+
+    var name = document.createElement('div');
+    name.className = 'dcard-bank';
+    name.textContent = d.name || '未命名负债';
+    top.appendChild(name);
+
+    var type = document.createElement('span');
+    type.className = 'badge badge-type';
+    type.textContent = d.type || '其他';
+    top.appendChild(type);
+
+    var badge = document.createElement('span');
+    badge.className = 'badge ' + (c.status === 'active' ? 'badge-active' : 'badge-done');
+    badge.textContent = c.status === 'active' ? '待还清' : '已还清';
+    top.appendChild(badge);
+
+    top.appendChild(cardActions(
+      function () { openDebt(d.id); },
+      function () {
+        askDelete('debt', d.id, '删除这笔负债？',
+          (d.name || '该负债') + '（剩余待还 ' + money(c.remain) + '）删除后不可恢复，总负债与本月应还会同步更新。');
+      }
+    ));
+
+    var amt = document.createElement('div');
+    amt.className = 'dcard-amount';
+    amt.innerHTML = '<span class="cur">¥</span>' + grouping(c.remain) + '<span class="cap">剩余待还</span>';
+
+    var bar = document.createElement('div');
+    bar.className = 'pbar';
+    bar.innerHTML = '<i style="width:' + c.percent + '%"></i>';
+
+    var barText = document.createElement('div');
+    barText.className = 'pbar-text';
+    barText.textContent = '已还 ' + money(c.paid) + ' / ' + money(d.principal) + '（' + c.percent + '%）';
+
+    var meta = document.createElement('dl');
+    meta.className = 'dcard-meta';
+    [['年利率', (d.rate || 0) + '%'], ['每期还款', '¥' + grouping(d.monthly || 0)], ['还款日', '每月 ' + (d.dueDay || 1) + ' 日']]
+      .forEach(function (p) {
+        var cell = document.createElement('div');
+        var dt = document.createElement('dt'); dt.textContent = p[0];
+        var dd = document.createElement('dd'); dd.textContent = p[1];
+        cell.appendChild(dt); cell.appendChild(dd); meta.appendChild(cell);
+      });
+
+    card.appendChild(top);
+    card.appendChild(amt);
+    card.appendChild(bar);
+    card.appendChild(barText);
+    card.appendChild(meta);
+    if (d.note) {
+      var note = document.createElement('div');
+      note.className = 'dcard-gain';
+      note.style.marginTop = '8px';
+      note.textContent = d.note;
+      card.appendChild(note);
+    }
+    return card;
+  }
+
+  function cardActions(onEdit, onDelete) {
+    var wrap = document.createElement('div');
+    wrap.className = 'card-actions';
+
+    var edit = document.createElement('button');
+    edit.className = 'act-btn';
+    edit.textContent = '编辑';
+    edit.addEventListener('click', function (e) { e.stopPropagation(); onEdit(); });
+
+    var del = document.createElement('button');
+    del.className = 'act-btn act-danger';
+    del.textContent = '删除';
+    del.addEventListener('click', function (e) { e.stopPropagation(); onDelete(); });
+
+    wrap.appendChild(edit);
+    wrap.appendChild(del);
+    return wrap;
+  }
+
+  /* ================= 弹窗基础 ================= */
+  var MODALS = {
+    wallet: '#walletModal',
+    deposit: '#depositModal',
+    debt: '#debtModal',
+    confirm: '#confirmModal'
+  };
+
+  function openModal(name) {
+    var el = $(MODALS[name]);
+    el.classList.add('is-open');
+    el.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal(name) {
+    var el = $(MODALS[name]);
+    if (!el) return;
+    el.classList.remove('is-open');
+    el.setAttribute('aria-hidden', 'true');
+    closeCombos();
+    if (!isModalOpen()) document.body.style.overflow = '';
+  }
+  function isModalOpen() {
+    return $$('.modal.is-open').length > 0;
+  }
+
+  function askDelete(kind, id, title, msg) {
+    $('#confirmTitle').textContent = title;
+    $('#confirmMsg').textContent = msg;
+    $('#confirmOk').textContent = '删除';
+    state.onConfirm = function () {
+      if (kind === 'wallet') {
+        state.wallet = state.wallet.filter(function (r) { return r.id !== id; });
+        saveWallet(); renderWallet();
+      } else if (kind === 'deposit') {
+        state.deposits = state.deposits.filter(function (d) { return d.id !== id; });
+        saveDeposits(); renderDeposits();
+      } else if (kind === 'debt') {
+        state.debts = state.debts.filter(function (d) { return d.id !== id; });
+        saveDebts(); renderDebts();
+      }
+    };
+    openModal('confirm');
+  }
+
+  /* ================= 钱包弹窗 ================= */
+  var walletAmount = $('#walletAmount');
+  var walletNote = $('#walletNote');
+
+  function walletPrev(editingId) {
+    var asc = walletAsc();
+    if (!editingId) return asc.length ? asc[asc.length - 1] : null;
+    var i = -1;
+    for (var k = 0; k < asc.length; k++) { if (asc[k].id === editingId) { i = k; break; } }
+    return i > 0 ? asc[i - 1] : null;
+  }
+
+  function updateWalletDiff() {
+    var prev = walletPrev(state.editWallet);
+    var val = num(walletAmount.value);
+    var diffEl = $('#walletDiff');
+    var hint = $('#walletDiffHint');
+
+    if (val === null || !isFinite(val)) {
+      diffEl.textContent = '—';
+      diffEl.className = 'diff-value zero';
+      hint.textContent = prev
+        ? '自动计算：本次余额 − 上一条记录（' + money(prev.amount) + '）'
+        : '首条记录，添加后即为初始余额';
+      return;
+    }
+    if (!prev) {
+      diffEl.textContent = '—';
+      diffEl.className = 'diff-value zero';
+      hint.textContent = '首条记录，暂无上一条金额可比对';
+      return;
+    }
+    var d = round2(val - prev.amount);
+    diffEl.textContent = signedMoney(d);
+    diffEl.className = 'diff-value ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : 'zero');
+    hint.textContent = '自动计算：本次余额 − 上一条记录（' + money(prev.amount) + '，' + fmtDate(prev.date) + '）';
+  }
+
+  function openWallet(id) {
+    state.editWallet = id || null;
+    var rec = id ? state.wallet.filter(function (r) { return r.id === id; })[0] : null;
+
+    $('#walletModalTitle').textContent = rec ? '编辑记录' : '新增记录';
+    $('#walletDate').textContent = fmtDate(rec ? rec.date : todayISO());
+    $('#walletDateHint').textContent = rec ? '记录原有的日期，不可修改' : '按系统当天日期自动记录';
+    walletAmount.value = rec ? String(rec.amount) : '';
+    walletNote.value = rec ? (rec.note || '') : '';
+    $('#walletAmountErr').textContent = '';
+    $('#walletSubmit').textContent = rec ? '保存修改' : '完成';
+    $('#walletDelete').hidden = !rec;
+    updateWalletDiff();
+
+    openModal('wallet');
+    if (window.innerWidth >= 780) setTimeout(function () { walletAmount.focus(); }, 80);
+  }
+
+  function submitWallet() {
+    var val = num(walletAmount.value);
+    if (val === null || !isFinite(val)) {
+      $('#walletAmountErr').textContent = '请填写有效的账户余额';
+      walletAmount.focus();
+      return;
+    }
+    val = round2(val);
+    var note = walletNote.value.trim();
+
+    if (state.editWallet) {
+      state.wallet.forEach(function (r) {
+        if (r.id === state.editWallet) { r.amount = val; r.note = note; delete r.sample; }
+      });
+    } else {
+      state.wallet.push({
+        id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6),
+        date: todayISO(), amount: val, note: note, createdAt: Date.now()
+      });
+    }
+    saveWallet(); renderWallet(); closeModal('wallet');
+  }
+
+  /* ================= 存款弹窗 ================= */
+  var bankInput = $('#bankInput');
+  var depAmount = $('#depAmount');
+  var rateInput = $('#rateInput');
+  var depYears = $('#depYears');
+  var depStart = $('#depStart');
+  var depNote = $('#depNote');
+
+  function depositDraft() {
+    return {
+      bank: bankInput.value.trim(),
+      amount: num(depAmount.value) || 0,
+      rate: num(rateInput.value) || 0,
+      years: Number(depYears.value),
+      startDate: depStart.value,
+      note: depNote.value.trim()
+    };
+  }
+
+  function updateDepositPreview() {
+    var d = depositDraft();
+    if (!d.startDate) {
+      $('#depMaturity').textContent = '—';
+      $('#depInterest').textContent = '¥0.00';
+      $('#depTotal').textContent = '¥0.00';
+      return;
+    }
+    var c = calcDeposit(d);
+    $('#depMaturity').textContent = fmtDate(c.maturityDate);
+    $('#depInterest').textContent = '+¥' + grouping(c.interest);
+    $('#depTotal').textContent = '¥' + grouping(c.total);
+  }
+
+  function openDeposit(id) {
+    state.editDeposit = id || null;
+    var rec = id ? state.deposits.filter(function (d) { return d.id === id; })[0] : null;
+
+    $('#depositModalTitle').textContent = rec ? '编辑存款' : '新增存款';
+    $('#depSubmit').textContent = rec ? '保存修改' : '完成';
+    $('#depDelete').hidden = !rec;
+    bankInput.value = rec ? (rec.bank || '') : '';
+    depAmount.value = rec ? String(rec.amount) : '';
+    rateInput.value = rec ? String(rec.rate) : '';
+    depYears.value = rec ? String(rec.years) : '1';
+    depStart.value = rec ? rec.startDate : todayISO();
+    depNote.value = rec ? (rec.note || '') : '';
+    $('#depErr').textContent = '';
+    closeCombos();
+    updateDepositPreview();
+    openModal('deposit');
+    if (window.innerWidth >= 780) setTimeout(function () { bankInput.focus(); }, 80);
+  }
+
+  function submitDeposit() {
+    var d = depositDraft();
+    var err = '';
+    if (!d.bank) err = '请填写或选择银行名称';
+    else if (!(d.amount > 0)) err = '请填写有效的存款金额';
+    else if (!(d.rate > 0)) err = '请填写有效的年利率';
+    else if (!d.startDate) err = '请选择开始时间';
+    if (err) { $('#depErr').textContent = err; return; }
+
+    d.amount = round2(d.amount);
+
+    if (state.editDeposit) {
+      state.deposits.forEach(function (it) {
+        if (it.id === state.editDeposit) {
+          it.bank = d.bank; it.amount = d.amount; it.rate = d.rate;
+          it.years = d.years; it.startDate = d.startDate; it.note = d.note;
+          delete it.sample;
+        }
+      });
+    } else {
+      state.deposits.push({
+        id: 'd' + Date.now() + Math.random().toString(36).slice(2, 6),
+        bank: d.bank, amount: d.amount, rate: d.rate, years: d.years,
+        startDate: d.startDate, note: d.note, createdAt: Date.now()
+      });
+    }
+    saveDeposits(); renderDeposits(); closeModal('deposit');
+  }
+
+  /* ================= 负债弹窗 ================= */
+  var debtName = $('#debtName');
+  var debtType = $('#debtType');
+  var debtDueDay = $('#debtDueDay');
+  var debtPrincipal = $('#debtPrincipal');
+  var debtPaid = $('#debtPaid');
+  var debtRate = $('#debtRate');
+  var debtMonths = $('#debtMonths');
+  var debtMonthly = $('#debtMonthly');
+  var debtNote = $('#debtNote');
+
+  (function fillDueDays() {
+    var html = '';
+    for (var i = 1; i <= 31; i++) html += '<option value="' + i + '">' + i + ' 日</option>';
+    debtDueDay.innerHTML = html;
+  })();
+
+  function debtDraft() {
+    return {
+      name: debtName.value.trim(),
+      type: debtType.value,
+      dueDay: Number(debtDueDay.value),
+      principal: num(debtPrincipal.value) || 0,
+      paid: num(debtPaid.value) || 0,
+      rate: num(debtRate.value) || 0,
+      months: num(debtMonths.value) || 0,
+      monthly: num(debtMonthly.value) || 0,
+      note: debtNote.value.trim()
+    };
+  }
+
+  // 等额本息：月供 = P·i·(1+i)^n / ((1+i)^n − 1)
+  function equalInstallment(principal, rate, months) {
+    if (!(principal > 0) || !(months > 0)) return 0;
+    var i = rate / 100 / 12;
+    if (i <= 0) return round2(principal / months);
+    var f = Math.pow(1 + i, months);
+    return round2(principal * i * f / (f - 1));
+  }
+
+  function updateDebtPreview(recalcMonthly) {
+    var d = debtDraft();
+
+    if (recalcMonthly) {
+      var m = equalInstallment(d.principal, d.rate, d.months);
+      if (m > 0) {
+        debtMonthly.value = String(m);
+        d.monthly = m;
+      }
+      $('#debtMonthlyHint').textContent = m > 0
+        ? '按等额本息估算（' + money(d.principal) + ' · ' + d.rate + '% · ' + d.months + ' 期），可手动修改'
+        : '填写金额、利率与期数后自动按等额本息估算';
+    }
+
+    var remain = Math.max(0, round2(d.principal - d.paid));
+    var left = (d.monthly > 0 && remain > 0) ? Math.ceil(remain / d.monthly) : 0;
+    $('#debtRemain').textContent = '¥' + grouping(remain);
+    $('#debtLeftMonths').textContent = left > 0 ? left + ' 期' : (remain > 0 ? '—' : '0 期');
+  }
+
+  function openDebt(id) {
+    state.editDebt = id || null;
+    var rec = id ? state.debts.filter(function (d) { return d.id === id; })[0] : null;
+
+    $('#debtModalTitle').textContent = rec ? '编辑负债' : '新增负债';
+    $('#debtSubmit').textContent = rec ? '保存修改' : '完成';
+    $('#debtDelete').hidden = !rec;
+
+    debtName.value = rec ? (rec.name || '') : '';
+    debtType.value = rec ? (rec.type || '信用卡') : '信用卡';
+    debtDueDay.value = rec ? String(rec.dueDay || 1) : '10';
+    debtPrincipal.value = rec ? String(rec.principal) : '';
+    debtPaid.value = rec ? String(rec.paid || 0) : '';
+    debtRate.value = rec ? String(rec.rate || 0) : '';
+    debtMonths.value = rec ? String(rec.months || '') : '';
+    debtMonthly.value = rec ? String(rec.monthly || '') : '';
+    debtNote.value = rec ? (rec.note || '') : '';
+    $('#debtErr').textContent = '';
+    $('#debtMonthlyHint').textContent = '填写金额、利率与期数后自动按等额本息估算';
+
+    updateDebtPreview(false);
+    openModal('debt');
+    if (window.innerWidth >= 780) setTimeout(function () { debtName.focus(); }, 80);
+  }
+
+  function submitDebt() {
+    var d = debtDraft();
+    var err = '';
+    if (!d.name) err = '请填写负债名称';
+    else if (!(d.principal > 0)) err = '请填写有效的借款金额';
+    else if (d.paid < 0) err = '已还金额不能为负数';
+    if (err) { $('#debtErr').textContent = err; return; }
+
+    d.principal = round2(d.principal);
+    d.paid = round2(d.paid);
+
+    if (state.editDebt) {
+      state.debts.forEach(function (it) {
+        if (it.id === state.editDebt) {
+          it.name = d.name; it.type = d.type; it.dueDay = d.dueDay;
+          it.principal = d.principal; it.paid = d.paid; it.rate = d.rate;
+          it.months = d.months; it.monthly = d.monthly; it.note = d.note;
+          delete it.sample;
+        }
+      });
+    } else {
+      state.debts.push({
+        id: 'db' + Date.now() + Math.random().toString(36).slice(2, 6),
+        name: d.name, type: d.type, dueDay: d.dueDay,
+        principal: d.principal, paid: d.paid, rate: d.rate,
+        months: d.months, monthly: d.monthly, note: d.note, createdAt: Date.now()
+      });
+    }
+    saveDebts(); renderDebts(); closeModal('debt');
+  }
+
+  /* ================= 组合下拉 ================= */
+  function closeCombos() {
+    $$('.combo-list').forEach(function (l) { l.classList.remove('open'); });
+  }
+
+  function setupCombo(root) {
+    var input = root.querySelector('input');
+    var list = root.querySelector('.combo-list');
+    var toggle = root.querySelector('.combo-toggle');
+
+    toggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (list.classList.contains('open')) { list.classList.remove('open'); return; }
+      closeCombos();
+      list.classList.add('open');
+    });
+
+    input.addEventListener('click', function (e) { e.stopPropagation(); });
+
+    Array.prototype.forEach.call(list.querySelectorAll('button'), function (opt) {
+      opt.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        input.value = opt.dataset.value;
+        list.classList.remove('open');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
+  }
+
+  /* ================= 页面切换 ================= */
+  function setPage(page) {
+    state.page = page;
+    $$('.page').forEach(function (el) { el.classList.toggle('is-active', el.id === 'page-' + page); });
+    $$('[data-page]').forEach(function (btn) { btn.classList.toggle('is-active', btn.dataset.page === page); });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ================= 重置 ================= */
+  function resetAll() {
+    try {
+      localStorage.removeItem(KEYS.wallet);
+      localStorage.removeItem(KEYS.deposit);
+      localStorage.removeItem(KEYS.debt);
+    } catch (e) {}
+    state.wallet = seedWallet();
+    state.deposits = seedDeposits();
+    state.debts = seedDebts();
+    renderWallet(); renderDeposits(); renderDebts();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ================= 数据备份 ================= */
+  var BACKUP_KEY = 'money.lastBackup';
+  var TIP_KEY = 'money.tipDismissed';
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  function payload() {
+    return {
+      app: 'Money记录',
+      schema: 2,
+      exportedAt: new Date().toISOString(),
+      wallet: state.wallet,
+      deposits: state.deposits,
+      debts: state.debts
+    };
+  }
+
+  function updateBackupState() {
+    var raw = null;
+    try { raw = localStorage.getItem(BACKUP_KEY); } catch (e) {}
+    var el = $('#backupState');
+    var t = raw ? new Date(raw) : null;
+    if (!t || isNaN(t.getTime())) {
+      el.textContent = '尚未备份';
+      el.className = 'data-state warn';
+      return;
+    }
+    var days = Math.floor((Date.now() - t.getTime()) / 86400000);
+    var text = t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate();
+    if (days <= 0) {
+      el.textContent = '今天已备份';
+      el.className = 'data-state';
+    } else {
+      el.textContent = '上次备份 ' + text + ' · ' + days + ' 天前';
+      el.className = 'data-state' + (days >= 30 ? ' warn' : '');
+    }
+  }
+
+  function markBackup() {
+    try { localStorage.setItem(BACKUP_KEY, new Date().toISOString()); } catch (e) {}
+    updateBackupState();
+  }
+
+  function doExport() {
+    var text = JSON.stringify(payload(), null, 2);
+    var name = 'Money记录-' + todayISO() + '.json';
+    var done = false;
+    try {
+      var blob = new Blob([text], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+        if (a.parentNode) a.parentNode.removeChild(a);
+      }, 1500);
+      done = true;
+    } catch (e) { done = false; }
+    if (done) { markBackup(); toast('已导出备份文件'); }
+    else toast('导出失败，请换用电脑浏览器');
+  }
+
+  function normalizeList(arr, prefix, required, dateField) {
+    return (Array.isArray(arr) ? arr : []).map(function (o, i) {
+      if (!o || typeof o !== 'object') return null;
+      var c = {}, k;
+      for (k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; }
+      if (dateField && typeof c[dateField] !== 'string') return null;
+      if (dateField) c[dateField] = c[dateField].slice(0, 10);
+      for (var r = 0; r < required.length; r++) {
+        if (typeof c[required[r]] !== 'number' || !isFinite(c[required[r]])) return null;
+      }
+      if (!c.id) c.id = prefix + Date.now().toString(36) + i;
+      if (typeof c.createdAt !== 'number') c.createdAt = Date.now() + i;
+      return c;
+    }).filter(function (o) { return !!o; });
+  }
+
+  function applyImport() {
+    var p = state.pendingImport;
+    state.pendingImport = null;
+    if (!p) return;
+    state.wallet = p.wallet;
+    state.deposits = p.deposits;
+    state.debts = p.debts;
+    saveWallet(); saveDeposits(); saveDebts();
+    renderWallet(); renderDeposits(); renderDebts();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast('导入完成');
+  }
+
+  function readBackupFile(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var obj = null;
+      try { obj = JSON.parse(String(reader.result)); } catch (e) { obj = null; }
+      if (!obj || typeof obj !== 'object') { toast('这个文件不是有效的备份'); return; }
+
+      var w = normalizeList(obj.wallet, 'w', ['amount'], 'date');
+      var d = normalizeList(obj.deposits, 'd', ['amount'], 'startDate');
+      var b = normalizeList(obj.debts, 'b', ['principal']);
+      if (!w.length && !d.length && !b.length) { toast('文件里没有可识别的记录'); return; }
+
+      state.pendingImport = { wallet: w, deposits: d, debts: b };
+      $('#confirmTitle').textContent = '导入这些记录？';
+      $('#confirmMsg').textContent = '将用文件中的内容覆盖当前数据：钱包 ' + w.length +
+        ' 条、存款 ' + d.length + ' 笔、负债 ' + b.length + ' 笔。当前未导出的记录会被替换，无法撤销。';
+      $('#confirmOk').textContent = '覆盖导入';
+      state.onConfirm = applyImport;
+      openModal('confirm');
+    };
+    reader.onerror = function () { toast('读取文件失败'); };
+    reader.readAsText(file);
+  }
+
+  /* ================= 安装（PWA） ================= */
+  var deferredPrompt = null;
+
+  function isStandalone() {
+    if (window.navigator.standalone === true) return true;
+    try {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches;
+    } catch (e) { return false; }
+  }
+
+  function isIOS() {
+    var ua = navigator.userAgent;
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  }
+
+  function setupInstall() {
+    if (isIOS() && !isStandalone()) {
+      var dismissed = false;
+      try { dismissed = localStorage.getItem(TIP_KEY) === '1'; } catch (e) {}
+      if (!dismissed) $('#iosTip').hidden = false;
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      $('#installBtn').hidden = false;
+    });
+
+    window.addEventListener('appinstalled', function () {
+      $('#installBtn').hidden = true;
+      $('#iosTip').hidden = true;
+    });
+
+    $('#installBtn').addEventListener('click', function () {
+      if (!deferredPrompt) { toast('请用浏览器菜单中的「添加到主屏幕」'); return; }
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function (res) {
+        if (res && res.outcome === 'accepted') $('#installBtn').hidden = true;
+        deferredPrompt = null;
+      });
+    });
+
+    $('#iosTipClose').addEventListener('click', function () {
+      $('#iosTip').hidden = true;
+      try { localStorage.setItem(TIP_KEY, '1'); } catch (e) {}
+    });
+  }
+
+  function setupServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    var secure = location.protocol === 'https:' ||
+      location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!secure) return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+
+  /* ================= 事件 ================= */
+  function bind() {
+    $('#fab').addEventListener('click', function () {
+      if (state.page === 'wallet') openWallet(null);
+      else if (state.page === 'deposit') openDeposit(null);
+      else openDebt(null);
+    });
+
+    $$('[data-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () { setPage(btn.dataset.page); });
+    });
+
+    $$('[data-close]').forEach(function (el) {
+      el.addEventListener('click', function () { closeModal(el.dataset.close); });
+    });
+
+    $('#confirmOk').addEventListener('click', function () {
+      var fn = state.onConfirm;
+      state.onConfirm = null;
+      closeModal('confirm');
+      if (fn) fn();
+    });
+
+    // 钱包行点击编辑
+    $('#walletList').addEventListener('click', function (e) {
+      var row = e.target.closest('.rec');
+      if (row) openWallet(row.dataset.id);
+    });
+    $('#walletList').addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var row = e.target.closest('.rec');
+      if (row) { e.preventDefault(); openWallet(row.dataset.id); }
+    });
+
+    $('#walletSubmit').addEventListener('click', submitWallet);
+    $('#depSubmit').addEventListener('click', submitDeposit);
+    $('#debtSubmit').addEventListener('click', submitDebt);
+
+    $('#walletDelete').addEventListener('click', function () {
+      var id = state.editWallet;
+      var rec = state.wallet.filter(function (r) { return r.id === id; })[0];
+      if (!rec) return;
+      closeModal('wallet');
+      askDelete('wallet', id, '删除这条记录？',
+        fmtDate(rec.date) + ' 的记录（' + money(rec.amount) + '）删除后不可恢复，钱包余额与后续差额会重新计算。');
+    });
+
+    $('#depDelete').addEventListener('click', function () {
+      var id = state.editDeposit;
+      var rec = state.deposits.filter(function (d) { return d.id === id; })[0];
+      if (!rec) return;
+      closeModal('deposit');
+      askDelete('deposit', id, '删除这笔存款？',
+        (rec.bank || '该存款') + '（' + money(rec.amount) + '）删除后不可恢复，总存款与预计收益会同步更新。');
+    });
+
+    $('#debtDelete').addEventListener('click', function () {
+      var id = state.editDebt;
+      var rec = state.debts.filter(function (d) { return d.id === id; })[0];
+      if (!rec) return;
+      var c = calcDebt(rec);
+      closeModal('debt');
+      askDelete('debt', id, '删除这笔负债？',
+        (rec.name || '该负债') + '（剩余待还 ' + money(c.remain) + '）删除后不可恢复，总负债与本月应还会同步更新。');
+    });
+
+    // 输入规范化
+    walletAmount.addEventListener('input', function () {
+      this.value = sanitizeDecimal(this.value, true);
+      $('#walletAmountErr').textContent = '';
+      updateWalletDiff();
+    });
+
+    depAmount.addEventListener('input', function () {
+      this.value = sanitizeDecimal(this.value, false);
+      $('#depErr').textContent = '';
+      updateDepositPreview();
+    });
+
+    rateInput.addEventListener('input', function () {
+      this.value = sanitizeDecimal(this.value, false, 3);
+      $('#depErr').textContent = '';
+      updateDepositPreview();
+    });
+
+    depYears.addEventListener('change', updateDepositPreview);
+    depStart.addEventListener('change', function () { $('#depErr').textContent = ''; updateDepositPreview(); });
+    bankInput.addEventListener('input', function () { $('#depErr').textContent = ''; });
+
+    debtPrincipal.addEventListener('input', function () {
+      this.value = sanitizeDecimal(this.value, false);
+      $('#debtErr').textContent = '';
+      updateDebtPreview(true);
+    });
+    debtPaid.addEventListener('input', function () {
+      this.value = sanitizeDecimal(this.value, false);
+      $('#debtErr').textContent = '';
+      updateDebtPreview(false);
+    });
+    debtRate.addEventListener('input', function () {
+      this.value = sanitizeDecimal(this.value, false, 2);
+      updateDebtPreview(true);
+    });
+    debtMonths.addEventListener('input', function () {
+      this.value = this.value.replace(/\D/g, '').slice(0, 3);
+      updateDebtPreview(true);
+    });
+    debtMonthly.addEventListener('input', function () {
+      this.value = sanitizeDecimal(this.value, false);
+      updateDebtPreview(false);
+    });
+    debtName.addEventListener('input', function () { $('#debtErr').textContent = ''; });
+
+    setupCombo($('#bankCombo'));
+    setupCombo($('#rateCombo'));
+
+    $$('.reset-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        $('#confirmTitle').textContent = '清空全部记录？';
+        $('#confirmMsg').textContent = '钱包、存款、负债的所有记录都会被删除，操作不可撤销。建议先用下方的「导出备份」保存一份再清空。';
+        $('#confirmOk').textContent = '清空';
+        state.onConfirm = resetAll;
+        openModal('confirm');
+      });
+    });
+
+    $('#exportBtn').addEventListener('click', doExport);
+
+    $('#importBtn').addEventListener('click', function () {
+      var input = $('#importFile');
+      input.value = '';
+      input.click();
+    });
+
+    $('#importFile').addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (f) readBackupFile(f);
+      this.value = '';
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.combo')) closeCombos();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        var open = $$('.modal.is-open');
+        if (open.length) {
+          var id = open[open.length - 1].id.replace('Modal', '');
+          closeModal(id);
+        } else closeCombos();
+        return;
+      }
+      if (e.key !== 'Enter') return;
+      if (document.activeElement && document.activeElement.tagName === 'SELECT') return;
+      if ($('#confirmModal').classList.contains('is-open')) return;
+      if ($('#debtModal').classList.contains('is-open')) { submitDebt(); return; }
+      if ($('#depositModal').classList.contains('is-open')) { submitDeposit(); return; }
+      if ($('#walletModal').classList.contains('is-open')) { submitWallet(); }
+    });
+  }
+
+  // 只保留数字（可选负号、最多一个小数点、可限制小数位）
+  function sanitizeDecimal(v, allowNeg, decimals) {
+    v = String(v).replace(/[^\d.\-]/g, '');
+    var neg = allowNeg && v.charAt(0) === '-';
+    v = v.replace(/-/g, '');
+    var dot = v.indexOf('.');
+    if (dot > -1) {
+      var head = v.slice(0, dot + 1);
+      var tail = v.slice(dot + 1).replace(/\./g, '');
+      if (decimals) tail = tail.slice(0, decimals);
+      v = head + tail;
+    }
+    return (neg ? '-' : '') + v;
+  }
+
+  /* ================= 启动 ================= */
+  state.wallet = loadWallet();
+  state.deposits = loadDeposits();
+  state.debts = loadDebts();
+  bind();
+  renderWallet();
+  renderDeposits();
+  renderDebts();
+  updateBackupState();
+  setupInstall();
+  setupServiceWorker();
+})();
+</script>
+</body>
+</html>
