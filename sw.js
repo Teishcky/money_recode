@@ -4,7 +4,7 @@
    - 图标、manifest 等静态资源走 cache-first
    - 每次发版只需修改 VERSION，激活时会清掉旧缓存
 */
-var VERSION = 'money-v1';
+var VERSION = 'money-v2';
 var PAGE = './index.html';
 var ASSETS = [
   './',
