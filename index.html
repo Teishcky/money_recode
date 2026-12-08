@@ -137,8 +137,9 @@
   .rec-left{min-width:0;flex:1}
   .rec-date{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.02em}
   .rec-note{
-    font-size:14.5px;color:var(--ink-2);margin-top:4px;font-weight:520;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-size:14.5px;color:var(--ink-2);margin-top:4px;font-weight:520;line-height:1.42;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    overflow:hidden;word-break:break-word;
   }
   .rec-note.is-empty{color:#a8b1bf;font-weight:400}
   .rec-right{flex:none;text-align:right}
@@ -268,7 +269,7 @@
   .field-row .field{margin-top:15px}
 
   .readonly-value{
-    height:48px;display:flex;align-items:center;padding:0 13px;
+    height:50px;display:flex;align-items:center;padding:0 13px;
     border:1px dashed var(--line);background:#f8fafc;border-radius:13px;
     font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums;
   }
@@ -283,13 +284,14 @@
   .input-wrap input{border:0;background:none;outline:none;flex:1;min-width:0;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
   .input-wrap input::placeholder{font-weight:500;color:#bcc5d2;font-size:14px;letter-spacing:0}
   .plain-input,.date-input,.select-input{
-    width:100%;height:48px;padding:0 13px;border:1px solid var(--line);background:#f8fafc;
+    width:100%;height:50px;padding:0 13px;border:1px solid var(--line);background:#f8fafc;
     border-radius:13px;outline:none;font-size:14.5px;transition:border-color .16s,background .16s,box-shadow .16s;
   }
   .plain-input:focus,.date-input:focus,.select-input:focus{
     border-color:#9db4d8;background:#fff;box-shadow:0 0 0 4px rgba(37,86,160,.08);
   }
-  .date-input{font-variant-numeric:tabular-nums;padding-right:8px}
+  .date-input{font-variant-numeric:tabular-nums;padding-right:10px;font-size:14.5px;color:var(--ink-2)}
+  .date-input::-webkit-calendar-picker-indicator{opacity:.45;cursor:pointer}
   .select-input{
     appearance:none;-webkit-appearance:none;
     background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b97a9' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -403,6 +405,46 @@
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
+  /* ---------- 顶栏工具区 ---------- */
+  .topbar-tools{display:flex;align-items:center;gap:8px}
+  .more-btn{
+    width:36px;height:36px;border-radius:12px;display:grid;place-items:center;
+    color:#5c6981;transition:background .16s ease,color .16s ease;
+  }
+  .more-btn:hover{background:rgba(19,32,56,.06)}
+  .more-btn.is-active{background:var(--brand);color:#fff}
+
+  /* ---------- 金额约数徽标 ---------- */
+  .amount-abbr{margin-top:8px;display:flex;justify-content:center}
+  .amount-abbr span{
+    font-size:12px;font-weight:600;letter-spacing:.06em;
+    padding:3px 11px;border-radius:999px;
+    color:rgba(255,255,255,.74);
+    background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.13);
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- 设置页 ---------- */
+  .page-head{display:flex;align-items:center;margin:6px 0 2px}
+  .back-btn{
+    display:flex;align-items:center;gap:4px;font-size:13px;font-weight:550;
+    color:#5c6981;padding:6px 12px 6px 6px;border-radius:10px;margin-left:-6px;
+  }
+  .back-btn:hover{background:rgba(19,32,56,.05)}
+  .settings-title{margin:14px 2px 0;font-size:21px;font-weight:680;letter-spacing:-.01em}
+  .settings-desc{margin:8px 2px 0;font-size:12.5px;line-height:1.7;color:var(--muted)}
+  .data-block + .data-block{margin-top:14px}
+  .data-block .data-actions{margin-top:12px}
+  .data-note code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:10.5px;background:#eef2f8;color:#4a5567;padding:1px 5px;border-radius:5px;
+  }
+  .data-btn.is-danger{color:#b4574f;border-color:#f0dcd9;background:#fdf5f4}
+  .data-btn.is-danger:hover{background:#fbeeec}
+  body.is-settings .tabbar,body.is-settings .fab,body.is-settings .ios-tip{display:none}
+  body.is-settings main{padding-bottom:64px}
+
   /* ---------- 桌面端 ---------- */
   @media (min-width:780px){
     .topbar{height:70px}
@@ -438,11 +480,18 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand"><span class="mark">¥</span>Money记录</div>
-    <nav class="nav-top" aria-label="主导航">
-      <button class="nav-item is-active" data-page="wallet">钱包</button>
-      <button class="nav-item" data-page="deposit">存款</button>
-      <button class="nav-item" data-page="debt">负债</button>
-    </nav>
+    <div class="topbar-tools">
+      <nav class="nav-top" aria-label="主导航">
+        <button class="nav-item is-active" data-page="wallet">钱包</button>
+        <button class="nav-item" data-page="deposit">存款</button>
+        <button class="nav-item" data-page="debt">负债</button>
+      </nav>
+      <button class="more-btn" id="moreBtn" aria-label="设置与备份" title="设置与备份">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>
+        </svg>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -464,6 +513,7 @@
       <div class="balance-card">
         <div class="balance-label">当前钱包余额</div>
         <div class="balance-value" id="walletBalance"><span class="cur">¥</span>0.00</div>
+        <div class="amount-abbr" id="walletAbbr" hidden></div>
         <div class="balance-sub" id="walletSub"></div>
       </div>
 
@@ -479,7 +529,6 @@
         还没有任何记录<br>点击右下角的 + 添加第一条
       </div>
 
-      <div class="reset-line"><button class="reset-btn">清空所有数据</button></div>
     </section>
 
     <!-- ============ 存款 ============ -->
@@ -487,6 +536,7 @@
       <div class="balance-card">
         <div class="balance-label">当前总存款</div>
         <div class="balance-value" id="depositTotal"><span class="cur">¥</span>0.00</div>
+        <div class="amount-abbr" id="depositAbbr" hidden></div>
         <div class="card-divider"></div>
         <div class="gain-label">预计收益</div>
         <div class="gain-value" id="depositGain">+¥0.00</div>
@@ -512,7 +562,6 @@
         还没有存款记录<br>点击右下角的 + 添加第一笔
       </div>
 
-      <div class="reset-line"><button class="reset-btn">清空所有数据</button></div>
     </section>
 
     <!-- ============ 负债 ============ -->
@@ -520,6 +569,7 @@
       <div class="balance-card">
         <div class="balance-label">当前总负债</div>
         <div class="balance-value" id="debtTotal"><span class="cur">¥</span>0.00</div>
+        <div class="amount-abbr" id="debtAbbr" hidden></div>
         <div class="card-divider"></div>
         <div class="gain-label">本月应还</div>
         <div class="gain-value blue" id="debtMonthlyDue">¥0.00</div>
@@ -545,22 +595,53 @@
         还没有负债记录<br>点击右下角的 + 添加一笔
       </div>
 
-      <div class="reset-line"><button class="reset-btn">清空所有数据</button></div>
     </section>
 
-    <div class="data-block">
-      <div class="data-head">
-        <span class="t">数据与备份</span>
-        <span class="data-state" id="backupState">尚未备份</span>
+    <!-- ============ 设置：数据与备份 ============ -->
+    <section class="page" id="page-settings">
+      <div class="page-head">
+        <button class="back-btn" id="settingsBack">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          返回
+        </button>
       </div>
-      <div class="data-actions">
-        <button class="data-btn" id="exportBtn">导出备份</button>
-        <button class="data-btn" id="importBtn">从文件导入</button>
-        <button class="data-btn" id="installBtn" hidden>安装到桌面</button>
+
+      <h1 class="settings-title">数据与备份</h1>
+      <p class="settings-desc">所有数据都保存在这台设备的浏览器里，不会上传到任何服务器。换手机、清除浏览数据或删除桌面图标都会导致记录丢失。</p>
+
+      <div class="data-block">
+        <div class="data-head">
+          <span class="t">备份与恢复</span>
+          <span class="data-state" id="backupState">尚未备份</span>
+        </div>
+        <div class="data-actions">
+          <button class="data-btn" id="exportBtn">导出备份</button>
+          <button class="data-btn" id="importBtn">从文件导入</button>
+          <button class="data-btn" id="installBtn" hidden>安装到桌面</button>
+        </div>
+        <p class="data-note" id="dataNote">导出的 JSON 里包含钱包、存款、负债的全部记录。建议每隔一段时间导出一次，存到「文件」App（开启 iCloud Drive 会自动上云）。换新手机时，装好应用后从这里导入即可恢复。</p>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
       </div>
-      <p class="data-note" id="dataNote">所有数据只保存在这台设备的浏览器里。换手机、清除浏览数据或删除桌面图标都会导致记录丢失，建议每隔一段时间导出一份备份存到「文件」App。</p>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
-    </div>
+
+      <div class="data-block" id="seedBlock" hidden>
+        <div class="data-head">
+          <span class="t">初始数据</span>
+          <span class="data-state" id="seedState"></span>
+        </div>
+        <p class="data-note">检测到 <code>seed.js</code> 中的初始账本。首次打开时会自动铺入；如果已被你清空或改乱，可以再次载入。</p>
+        <div class="data-actions">
+          <button class="data-btn" id="seedBtn">载入初始数据</button>
+        </div>
+      </div>
+
+      <div class="data-block">
+        <div class="data-head"><span class="t">危险操作</span></div>
+        <p class="data-note">清空后所有记录都会被删除，且无法撤销。建议先导出备份。</p>
+        <div class="data-actions">
+          <button class="data-btn is-danger" id="clearBtn">清空所有记录</button>
+        </div>
+      </div>
+    </section>
 
   </main>
 </div>
@@ -604,9 +685,10 @@
     </div>
 
     <div class="field">
-      <label>记录日期</label>
-      <div class="readonly-value" id="walletDate">—</div>
-      <p class="hint" id="walletDateHint">按系统当天日期自动记录</p>
+      <label for="walletDate">记录日期 <em>*</em></label>
+      <input class="date-input" id="walletDate" type="date">
+      <p class="hint" id="walletDateHint">默认今天，可改成实际发生的日期</p>
+      <p class="hint err" id="walletDateErr"></p>
     </div>
 
     <div class="field">
@@ -850,8 +932,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>
-(function () {
+<script src="./seed.js"></script>
+<script>(function () {
   'use strict';
 
   /* v3：初始数据为空，安装后即为干净账本（v1/v2 的历史数据不再读取，但仍保留在浏览器中） */
@@ -863,6 +945,7 @@
 
   var state = {
     page: 'wallet',
+    prevPage: 'wallet',
     wallet: [],
     deposits: [],
     debts: [],
@@ -897,6 +980,22 @@
     return '¥0.00';
   }
   function round2(n) { return Math.round(n * 100) / 100; }
+
+  /* 金额约数：1 万以上显示「102万+」，1 千以上显示「5千+」 */
+  function abbrText(n) {
+    var v = Number(n) || 0;
+    var abs = Math.abs(v);
+    var sign = v < 0 ? '-' : '';
+    if (abs >= 10000) return sign + Math.floor(abs / 10000).toLocaleString('zh-CN') + '万+';
+    if (abs >= 1000) return sign + Math.floor(abs / 1000) + '千+';
+    return '';
+  }
+  function setAbbr(sel, n) {
+    var el = $(sel);
+    var t = abbrText(n);
+    if (t) el.innerHTML = '<span>' + t + '</span>';
+    el.hidden = !t;
+  }
   function num(v) { var r = String(v).replace(/[,\s%]/g, ''); return r === '' ? null : Number(r); }
   function addYears(iso, years) {
     var p = String(iso).split('-');
@@ -918,18 +1017,45 @@
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
   }
 
-  /* ---------- 初始数据：空账本 ---------- */
+  /* ---------- 初始数据：来自 seed.js（可为空） ---------- */
+  function seedSource(kind) {
+    var s = window.MONEY_SEED;
+    if (!s || typeof s !== 'object') return [];
+    return Array.isArray(s[kind]) ? s[kind] : [];
+  }
+  function seedHasData() {
+    return seedSource('wallet').length + seedSource('deposits').length + seedSource('debts').length > 0;
+  }
+
   function seedWallet() {
-    writeJSON(KEYS.wallet, []);
-    return [];
+    var arr = normalizeList(seedSource('wallet'), 'w', ['amount'], 'date');
+    writeJSON(KEYS.wallet, arr);
+    return arr;
   }
   function seedDeposits() {
-    writeJSON(KEYS.deposit, []);
-    return [];
+    var arr = normalizeList(seedSource('deposits'), 'd', ['amount', 'rate', 'years'], 'startDate')
+      .map(function (d) {
+        d.bank = String(d.bank || '');
+        d.note = String(d.note || '');
+        return d;
+      });
+    writeJSON(KEYS.deposit, arr);
+    return arr;
   }
   function seedDebts() {
-    writeJSON(KEYS.debt, []);
-    return [];
+    var arr = normalizeList(seedSource('debts'), 'b', ['principal']).map(function (d) {
+      d.name = String(d.name || '负债');
+      d.type = String(d.type || '其他');
+      d.paid = Number(d.paid) || 0;
+      d.rate = Number(d.rate) || 0;
+      d.months = Number(d.months) || 0;
+      d.monthly = Number(d.monthly) || 0;
+      d.dueDay = Number(d.dueDay) || 1;
+      d.note = String(d.note || '');
+      return d;
+    });
+    writeJSON(KEYS.debt, arr);
+    return arr;
   }
 
   function loadWallet() {
@@ -995,6 +1121,7 @@
       el.innerHTML = '<span class="cur">¥</span>0.00';
       $('#walletSub').textContent = '还没有记录，点击右下角 + 开始记账';
     }
+    setAbbr('#walletAbbr', latest ? latest.amount : 0);
 
     var diffMap = {};
     asc.forEach(function (r, i) { diffMap[r.id] = i === 0 ? null : r.amount - asc[i - 1].amount; });
@@ -1069,6 +1196,7 @@
 
     $('#depositTotal').innerHTML = '<span class="cur">¥</span>' + grouping(total);
     $('#depositGain').textContent = signedMoney(gain);
+    setAbbr('#depositAbbr', total);
 
     var sub = ['进行中 ' + active.length + ' 笔'];
     if (done.length) sub.push('已完成 ' + done.length + ' 笔（不计入）');
@@ -1164,6 +1292,7 @@
 
     $('#debtTotal').innerHTML = '<span class="cur">¥</span>' + grouping(total);
     $('#debtMonthlyDue').textContent = '¥' + grouping(monthlySum);
+    setAbbr('#debtAbbr', total);
     $('#debtSub').innerHTML = state.debts.length
       ? ['待还清 ' + active.length + ' 笔', '已还清 ' + done.length + ' 笔'].join('<span class="dot"></span>')
       : '还没有负债，点击右下角 + 添加一笔';
@@ -1356,8 +1485,9 @@
     var rec = id ? state.wallet.filter(function (r) { return r.id === id; })[0] : null;
 
     $('#walletModalTitle').textContent = rec ? '编辑记录' : '新增记录';
-    $('#walletDate').textContent = fmtDate(rec ? rec.date : todayISO());
-    $('#walletDateHint').textContent = rec ? '记录原有的日期，不可修改' : '按系统当天日期自动记录';
+    $('#walletDate').value = rec ? rec.date : todayISO();
+    $('#walletDateHint').textContent = rec ? '改日期后，列表顺序与差额会按新日期重算' : '默认今天，可改成实际发生的日期';
+    $('#walletDateErr').textContent = '';
     walletAmount.value = rec ? String(rec.amount) : '';
     walletNote.value = rec ? (rec.note || '') : '';
     $('#walletAmountErr').textContent = '';
@@ -1371,9 +1501,14 @@
 
   function submitWallet() {
     var val = num(walletAmount.value);
+    var dateVal = $('#walletDate').value;
     if (val === null || !isFinite(val)) {
       $('#walletAmountErr').textContent = '请填写有效的账户余额';
       walletAmount.focus();
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+      $('#walletDateErr').textContent = '请选择记录日期';
       return;
     }
     val = round2(val);
@@ -1381,12 +1516,12 @@
 
     if (state.editWallet) {
       state.wallet.forEach(function (r) {
-        if (r.id === state.editWallet) { r.amount = val; r.note = note; delete r.sample; }
+        if (r.id === state.editWallet) { r.date = dateVal; r.amount = val; r.note = note; delete r.sample; }
       });
     } else {
       state.wallet.push({
         id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6),
-        date: todayISO(), amount: val, note: note, createdAt: Date.now()
+        date: dateVal, amount: val, note: note, createdAt: Date.now()
       });
     }
     saveWallet(); renderWallet(); closeModal('wallet');
@@ -1621,24 +1756,31 @@
 
   /* ================= 页面切换 ================= */
   function setPage(page) {
+    if (page !== 'settings') state.prevPage = page;
     state.page = page;
     $$('.page').forEach(function (el) { el.classList.toggle('is-active', el.id === 'page-' + page); });
     $$('[data-page]').forEach(function (btn) { btn.classList.toggle('is-active', btn.dataset.page === page); });
+    document.body.classList.toggle('is-settings', page === 'settings');
+    var more = $('#moreBtn');
+    if (more) more.classList.toggle('is-active', page === 'settings');
+    closeCombos();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /* ================= 重置 ================= */
-  function resetAll() {
-    try {
-      localStorage.removeItem(KEYS.wallet);
-      localStorage.removeItem(KEYS.deposit);
-      localStorage.removeItem(KEYS.debt);
-    } catch (e) {}
+  /* ================= 清空 / 载入初始数据 ================= */
+  function clearAll() {
+    state.wallet = [];
+    state.deposits = [];
+    state.debts = [];
+    saveWallet(); saveDeposits(); saveDebts();
+    renderWallet(); renderDeposits(); renderDebts();
+  }
+
+  function loadSeed() {
     state.wallet = seedWallet();
     state.deposits = seedDeposits();
     state.debts = seedDebts();
     renderWallet(); renderDeposits(); renderDebts();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /* ================= 数据备份 ================= */
@@ -1900,6 +2042,10 @@
       updateWalletDiff();
     });
 
+    var walletDate = $('#walletDate');
+    walletDate.addEventListener('input', function () { $('#walletDateErr').textContent = ''; });
+    walletDate.addEventListener('change', function () { $('#walletDateErr').textContent = ''; });
+
     depAmount.addEventListener('input', function () {
       this.value = sanitizeDecimal(this.value, false);
       $('#depErr').textContent = '';
@@ -1943,14 +2089,29 @@
     setupCombo($('#bankCombo'));
     setupCombo($('#rateCombo'));
 
-    $$('.reset-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        $('#confirmTitle').textContent = '清空全部记录？';
-        $('#confirmMsg').textContent = '钱包、存款、负债的所有记录都会被删除，操作不可撤销。建议先用下方的「导出备份」保存一份再清空。';
-        $('#confirmOk').textContent = '清空';
-        state.onConfirm = resetAll;
-        openModal('confirm');
-      });
+    $('#moreBtn').addEventListener('click', function () {
+      if (state.page === 'settings') setPage(state.prevPage || 'wallet');
+      else setPage('settings');
+    });
+
+    $('#settingsBack').addEventListener('click', function () {
+      setPage(state.prevPage || 'wallet');
+    });
+
+    $('#clearBtn').addEventListener('click', function () {
+      $('#confirmTitle').textContent = '清空全部记录？';
+      $('#confirmMsg').textContent = '钱包、存款、负债的所有记录都会被删除，操作不可撤销。建议先去上面导出一份备份。';
+      $('#confirmOk').textContent = '清空';
+      state.onConfirm = function () { clearAll(); toast('已清空所有记录'); };
+      openModal('confirm');
+    });
+
+    $('#seedBtn').addEventListener('click', function () {
+      $('#confirmTitle').textContent = '载入初始数据？';
+      $('#confirmMsg').textContent = '当前所有记录会被 seed.js 里的初始账本替换，未导出的记录将永久丢失。';
+      $('#confirmOk').textContent = '载入';
+      state.onConfirm = function () { loadSeed(); toast('已载入初始数据'); };
+      openModal('confirm');
     });
 
     $('#exportBtn').addEventListener('click', doExport);
@@ -2008,6 +2169,12 @@
   state.wallet = loadWallet();
   state.deposits = loadDeposits();
   state.debts = loadDebts();
+  if (seedHasData()) {
+    $('#seedBlock').hidden = false;
+    $('#seedState').textContent = '钱包 ' + seedSource('wallet').length +
+      ' · 存款 ' + seedSource('deposits').length +
+      ' · 负债 ' + seedSource('debts').length;
+  }
   bind();
   renderWallet();
   renderDeposits();
